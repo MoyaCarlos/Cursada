@@ -3,6 +3,7 @@ from tkinter import ttk
 
 from repository.examen_repository import ExamenRepository
 from repository.materia_repository import MateriaRepository
+from repository.recordatorio_repository import RecordatorioRepository
 from repository.tarea_repository import TareaRepository
 from ui.panel_pendientes import PanelPendientes
 from ui.ventana_examenes import PanelExamenes
@@ -16,6 +17,7 @@ class VentanaPrincipal(tk.Tk):
         materia_repositorio: MateriaRepository,
         tarea_repositorio: TareaRepository,
         examen_repositorio: ExamenRepository,
+        recordatorio_repositorio: RecordatorioRepository,
     ) -> None:
         super().__init__()
         self.title("Cursada")
@@ -29,10 +31,10 @@ class VentanaPrincipal(tk.Tk):
         )
         self._panel_materias = PanelMaterias(self._notebook, materia_repositorio)
         self._panel_tareas = PanelTareas(
-            self._notebook, tarea_repositorio, materia_repositorio
+            self._notebook, tarea_repositorio, materia_repositorio, recordatorio_repositorio
         )
         self._panel_examenes = PanelExamenes(
-            self._notebook, examen_repositorio, materia_repositorio
+            self._notebook, examen_repositorio, materia_repositorio, recordatorio_repositorio
         )
 
         self._notebook.add(self._panel_pendientes, text="Pendientes")

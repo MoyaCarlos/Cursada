@@ -5,10 +5,13 @@ from tkinter import messagebox, ttk
 from domain.examen import ModalidadExamen
 from repository.examen_repository import ExamenRepository
 from repository.materia_repository import MateriaRepository
+from repository.recordatorio_repository import RecordatorioRepository
+from services.configurar_recordatorio import ConfigurarRecordatorio
 from services.crear_examen import CrearExamen
 from services.editar_examen import EditarExamen
 from services.eliminar_examen import EliminarExamen
 from ui.formato_fecha import formatear_fecha, parsear_fecha
+from ui.formato_recordatorio import a_minutos, desde_minutos
 
 
 class PanelExamenes(ttk.Frame):
@@ -17,13 +20,16 @@ class PanelExamenes(ttk.Frame):
         maestro: tk.Misc,
         examen_repositorio: ExamenRepository,
         materia_repositorio: MateriaRepository,
+        recordatorio_repositorio: RecordatorioRepository,
     ) -> None:
         super().__init__(maestro)
         self._examenes_repo = examen_repositorio
         self._materias_repo = materia_repositorio
+        self._recordatorios_repo = recordatorio_repositorio
         self._crear_examen = CrearExamen(examen_repositorio, materia_repositorio)
         self._editar_examen = EditarExamen(examen_repositorio, materia_repositorio)
         self._eliminar_examen = EliminarExamen(examen_repositorio)
+        self._configurar_recordatorio = ConfigurarRecordatorio(recordatorio_repositorio)
         self._materias_listadas = []
         self._examenes_listados = []
         self._editando_id: int | None = None
@@ -56,6 +62,17 @@ class PanelExamenes(ttk.Frame):
         self._entrada_notas = ttk.Entry(self)
         self._entrada_notas.pack(fill="x", padx=8)
 
+        ttk.Label(self, text="Recordatorio (opcional):").pack(anchor="w", padx=8, pady=(8, 0))
+        recordatorio_frame = ttk.Frame(self)
+        recordatorio_frame.pack(fill="x", padx=8)
+        self._entrada_recordatorio_cantidad = ttk.Entry(recordatorio_frame, width=6)
+        self._entrada_recordatorio_cantidad.pack(side="left")
+        self._combo_recordatorio_unidad = ttk.Combobox(
+            recordatorio_frame, state="readonly", values=["días", "horas"], width=8
+        )
+        self._combo_recordatorio_unidad.set("días")
+        self._combo_recordatorio_unidad.pack(side="left", padx=(4, 0))
+
         self._boton_guardar = ttk.Button(self, text="Crear examen", command=self._on_guardar)
         self._boton_guardar.pack(pady=8)
 
@@ -84,6 +101,8 @@ class PanelExamenes(ttk.Frame):
         self._entrada_hora.delete(0, tk.END)
         self._combo_modalidad.set("")
         self._entrada_notas.delete(0, tk.END)
+        self._entrada_recordatorio_cantidad.delete(0, tk.END)
+        self._combo_recordatorio_unidad.set("días")
         self._editando_id = None
         self._boton_guardar.configure(text="Crear examen")
 
@@ -116,7 +135,7 @@ class PanelExamenes(ttk.Frame):
         modalidad = ModalidadExamen(modalidad_texto) if modalidad_texto else None
         try:
             if self._editando_id is None:
-                self._crear_examen.ejecutar(
+                examen_guardado = self._crear_examen.ejecutar(
                     materia_id=materia_id,
                     tema=self._entrada_tema.get(),
                     fecha=fecha,
@@ -125,7 +144,7 @@ class PanelExamenes(ttk.Frame):
                     notas=self._entrada_notas.get(),
                 )
             else:
-                self._editar_examen.ejecutar(
+                examen_guardado = self._editar_examen.ejecutar(
                     id=self._editando_id,
                     materia_id=materia_id,
                     tema=self._entrada_tema.get(),
@@ -137,6 +156,23 @@ class PanelExamenes(ttk.Frame):
         except ValueError as error:
             messagebox.showerror("No se pudo guardar el examen", str(error))
             return
+
+        cantidad_texto = self._entrada_recordatorio_cantidad.get().strip()
+        try:
+            anticipacion_minutos = (
+                a_minutos(int(cantidad_texto), self._combo_recordatorio_unidad.get())
+                if cantidad_texto
+                else None
+            )
+            self._configurar_recordatorio.ejecutar(
+                evento_id=examen_guardado.id, anticipacion_minutos=anticipacion_minutos
+            )
+        except ValueError:
+            messagebox.showerror(
+                "No se pudo configurar el recordatorio",
+                "La cantidad debe ser un número entero mayor a cero.",
+            )
+
         self._limpiar_formulario()
         self._refrescar_listado()
 
@@ -159,6 +195,14 @@ class PanelExamenes(ttk.Frame):
         self._combo_modalidad.set(examen.modalidad.value)
         self._entrada_notas.delete(0, tk.END)
         self._entrada_notas.insert(0, examen.notas)
+        self._entrada_recordatorio_cantidad.delete(0, tk.END)
+        recordatorio = self._recordatorios_repo.obtener_por_evento(examen.id)
+        if recordatorio is not None:
+            cantidad, unidad = desde_minutos(recordatorio.anticipacion_minutos)
+            self._entrada_recordatorio_cantidad.insert(0, str(cantidad))
+            self._combo_recordatorio_unidad.set(unidad)
+        else:
+            self._combo_recordatorio_unidad.set("días")
         self._editando_id = examen.id
         self._boton_guardar.configure(text="Guardar cambios")
 

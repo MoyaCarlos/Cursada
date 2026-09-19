@@ -3,12 +3,15 @@ from tkinter import messagebox, ttk
 
 from domain.tarea import EstadoTarea, PrioridadTarea
 from repository.materia_repository import MateriaRepository
+from repository.recordatorio_repository import RecordatorioRepository
 from repository.tarea_repository import TareaRepository
 from services.cambiar_estado_tarea import CambiarEstadoTarea
+from services.configurar_recordatorio import ConfigurarRecordatorio
 from services.crear_tarea import CrearTarea
 from services.editar_tarea import EditarTarea
 from services.eliminar_tarea import EliminarTarea
 from ui.formato_fecha import formatear_fecha, parsear_fecha
+from ui.formato_recordatorio import a_minutos, desde_minutos
 
 
 class PanelTareas(ttk.Frame):
@@ -17,14 +20,17 @@ class PanelTareas(ttk.Frame):
         maestro: tk.Misc,
         tarea_repositorio: TareaRepository,
         materia_repositorio: MateriaRepository,
+        recordatorio_repositorio: RecordatorioRepository,
     ) -> None:
         super().__init__(maestro)
         self._tareas_repo = tarea_repositorio
         self._materias_repo = materia_repositorio
+        self._recordatorios_repo = recordatorio_repositorio
         self._crear_tarea = CrearTarea(tarea_repositorio, materia_repositorio)
         self._editar_tarea = EditarTarea(tarea_repositorio, materia_repositorio)
         self._eliminar_tarea = EliminarTarea(tarea_repositorio)
         self._cambiar_estado_tarea = CambiarEstadoTarea(tarea_repositorio)
+        self._configurar_recordatorio = ConfigurarRecordatorio(recordatorio_repositorio)
         self._materias_listadas = []
         self._tareas_listadas = []
         self._editando_id: int | None = None
@@ -53,6 +59,17 @@ class PanelTareas(ttk.Frame):
         )
         self._combo_prioridad.set(PrioridadTarea.MEDIA.value)
         self._combo_prioridad.pack(fill="x", padx=8)
+
+        ttk.Label(self, text="Recordatorio (opcional):").pack(anchor="w", padx=8, pady=(8, 0))
+        recordatorio_frame = ttk.Frame(self)
+        recordatorio_frame.pack(fill="x", padx=8)
+        self._entrada_recordatorio_cantidad = ttk.Entry(recordatorio_frame, width=6)
+        self._entrada_recordatorio_cantidad.pack(side="left")
+        self._combo_recordatorio_unidad = ttk.Combobox(
+            recordatorio_frame, state="readonly", values=["días", "horas"], width=8
+        )
+        self._combo_recordatorio_unidad.set("días")
+        self._combo_recordatorio_unidad.pack(side="left", padx=(4, 0))
 
         self._boton_guardar = ttk.Button(self, text="Crear tarea", command=self._on_guardar)
         self._boton_guardar.pack(pady=8)
@@ -92,6 +109,8 @@ class PanelTareas(ttk.Frame):
         self._entrada_descripcion.delete(0, tk.END)
         self._entrada_fecha.delete(0, tk.END)
         self._combo_prioridad.set(PrioridadTarea.MEDIA.value)
+        self._entrada_recordatorio_cantidad.delete(0, tk.END)
+        self._combo_recordatorio_unidad.set("días")
         self._editando_id = None
         self._boton_guardar.configure(text="Crear tarea")
 
@@ -114,7 +133,7 @@ class PanelTareas(ttk.Frame):
             return
         try:
             if self._editando_id is None:
-                self._crear_tarea.ejecutar(
+                tarea_guardada = self._crear_tarea.ejecutar(
                     materia_id=materia_id,
                     titulo=self._entrada_titulo.get(),
                     fecha_limite=fecha_limite,
@@ -122,7 +141,7 @@ class PanelTareas(ttk.Frame):
                     prioridad=PrioridadTarea(self._combo_prioridad.get()),
                 )
             else:
-                self._editar_tarea.ejecutar(
+                tarea_guardada = self._editar_tarea.ejecutar(
                     id=self._editando_id,
                     materia_id=materia_id,
                     titulo=self._entrada_titulo.get(),
@@ -133,6 +152,23 @@ class PanelTareas(ttk.Frame):
         except ValueError as error:
             messagebox.showerror("No se pudo guardar la tarea", str(error))
             return
+
+        cantidad_texto = self._entrada_recordatorio_cantidad.get().strip()
+        try:
+            anticipacion_minutos = (
+                a_minutos(int(cantidad_texto), self._combo_recordatorio_unidad.get())
+                if cantidad_texto
+                else None
+            )
+            self._configurar_recordatorio.ejecutar(
+                evento_id=tarea_guardada.id, anticipacion_minutos=anticipacion_minutos
+            )
+        except ValueError:
+            messagebox.showerror(
+                "No se pudo configurar el recordatorio",
+                "La cantidad debe ser un número entero mayor a cero.",
+            )
+
         self._limpiar_formulario()
         self._refrescar_listado()
 
@@ -153,6 +189,14 @@ class PanelTareas(ttk.Frame):
         self._entrada_fecha.delete(0, tk.END)
         self._entrada_fecha.insert(0, formatear_fecha(tarea.fecha_limite))
         self._combo_prioridad.set(tarea.prioridad.value)
+        self._entrada_recordatorio_cantidad.delete(0, tk.END)
+        recordatorio = self._recordatorios_repo.obtener_por_evento(tarea.id)
+        if recordatorio is not None:
+            cantidad, unidad = desde_minutos(recordatorio.anticipacion_minutos)
+            self._entrada_recordatorio_cantidad.insert(0, str(cantidad))
+            self._combo_recordatorio_unidad.set(unidad)
+        else:
+            self._combo_recordatorio_unidad.set("días")
         self._editando_id = tarea.id
         self._boton_guardar.configure(text="Guardar cambios")
 

@@ -40,3 +40,13 @@ def test_configurar_recordatorio_rechaza_anticipacion_invalida():
         servicio.ejecutar(evento_id=1, anticipacion_minutos=0)
 
     assert recordatorios.obtener_por_evento(1) is None
+
+
+def test_configurar_recordatorio_reemplaza_uno_existente():
+    recordatorios = RecordatorioRepositoryFake()
+    servicio = ConfigurarRecordatorio(recordatorios)
+    servicio.ejecutar(evento_id=1, anticipacion_minutos=4320)
+
+    servicio.ejecutar(evento_id=1, anticipacion_minutos=120)
+
+    assert recordatorios.obtener_por_evento(1).anticipacion_minutos == 120

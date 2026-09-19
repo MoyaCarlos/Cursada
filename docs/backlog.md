@@ -27,8 +27,9 @@ ramas. Cada HU se especifica con Spec Kit antes de implementarse (ver
   próximos exámenes ordenado por fecha.
 
 ## Épica 4 — Recordatorios
-- **HU-09**: Configurar anticipación de recordatorio al crear/editar una
-  tarea o examen (ej: 3 días antes, 2 horas antes).
+- **HU-09** ✅ (`specs/009-configurar-recordatorio/`): Configurar
+  anticipación de recordatorio al crear/editar una tarea o examen (ej: 3
+  días antes, 2 horas antes).
 - **HU-10**: El motor de recordatorios revisa periódicamente los eventos y
   detecta cuáles corresponde disparar.
 - **HU-11**: Registrar el envío de un recordatorio para evitar duplicados si

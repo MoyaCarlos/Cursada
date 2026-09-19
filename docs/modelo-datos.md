@@ -37,9 +37,8 @@ examenes           -- extiende eventos (1 a 1)
   modalidad_id (FK -> modalidades)
   notas
 
-recordatorios
-  id (PK)
-  evento_id (FK -> eventos.id)
+recordatorios      -- extiende eventos (1 a 1, ver ADR-0002: uno solo por evento)
+  evento_id (PK, FK -> eventos.id)
   anticipacion_minutos    -- unidad única (ej: 4320 = 3 días antes)
 
 canales_notificacion
@@ -57,7 +56,7 @@ configuracion_email       -- solo existe si el canal email está en uso
 
 recordatorio_envios       -- historial/registro de disparos, por canal
   id (PK)
-  recordatorio_id (FK -> recordatorios.id)
+  evento_id (FK -> recordatorios.evento_id)
   canal_id (FK -> canales_notificacion.id)
   fecha_hora_envio
   estado                  -- "enviado", "fallido"
@@ -75,6 +74,9 @@ recordatorio_envios       -- historial/registro de disparos, por canal
   una tabla compartida.
 - `recordatorio_envios` separa el intento de envío (que puede fallar, es
   distinto por canal, y se reintenta) de la definición del recordatorio.
+- `recordatorios` es una extensión 1 a 1 de `eventos` (como `tareas`/
+  `examenes`), no una relación 1 a muchos: se limitó a un recordatorio activo
+  por evento (ver `docs/adr/0002-recordatorio-unico-por-evento.md`).
 
 ## Decisiones que no están en el esquema (viven en el dominio)
 - **`fecha_disparo`** de un recordatorio NO se guarda calculada: se deriva de

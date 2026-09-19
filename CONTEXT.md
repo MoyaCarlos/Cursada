@@ -49,7 +49,9 @@ crea uno distinto).
 **Recordatorio**:
 Una regla de "avisar con tanta anticipación" asociada a un Evento (ej. 3 días
 antes). Es la configuración de cuándo debe dispararse un aviso, no el aviso
-en sí mismo.
+en sí mismo. Como máximo un Recordatorio por Evento (ver
+`docs/adr/0002-recordatorio-unico-por-evento.md`) — configurar uno nuevo
+reemplaza al anterior, no se acumulan.
 
 **Anticipación**:
 Tiempo, en minutos, entre el momento en que corresponde notificar y la fecha

@@ -1,5 +1,6 @@
 from domain.examen import Examen
 from domain.materia import Materia
+from domain.recordatorio import Recordatorio
 from domain.tarea import Tarea
 
 
@@ -105,3 +106,19 @@ class ExamenRepositoryFake:
 
     def eliminar(self, id: int) -> None:
         del self._examenes[id]
+
+
+class RecordatorioRepositoryFake:
+    def __init__(self) -> None:
+        self._recordatorios: dict[int, Recordatorio] = {}
+
+    def configurar(self, evento_id: int, anticipacion_minutos: int) -> Recordatorio:
+        recordatorio = Recordatorio(evento_id=evento_id, anticipacion_minutos=anticipacion_minutos)
+        self._recordatorios[evento_id] = recordatorio
+        return recordatorio
+
+    def obtener_por_evento(self, evento_id: int) -> Recordatorio | None:
+        return self._recordatorios.get(evento_id)
+
+    def quitar_por_evento(self, evento_id: int) -> None:
+        self._recordatorios.pop(evento_id, None)

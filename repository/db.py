@@ -100,4 +100,12 @@ def crear_tablas(conexion: sqlite3.Connection) -> None:
         )
         """
     )
+    conexion.execute(
+        """
+        CREATE TABLE IF NOT EXISTS recordatorios (
+            evento_id INTEGER PRIMARY KEY REFERENCES eventos(id),
+            anticipacion_minutos INTEGER NOT NULL
+        )
+        """
+    )
     conexion.commit()
